@@ -124,6 +124,22 @@ def _line_endpoints(vertices: np.ndarray) -> tuple[np.ndarray, np.ndarray] | Non
     return vertices[first].copy(), vertices[second].copy()
 
 
+def _topology_geometry(topology: Any) -> str | None:
+    """Classify a zero-measure marker from its CAD topology counts."""
+    if not isinstance(topology, dict):
+        return None
+    for key, geometry in (
+        ("solids", "solid"),
+        ("faces", "surface"),
+        ("shells", "surface"),
+        ("edges", "line"),
+        ("vertices", "point"),
+    ):
+        if topology.get(key, 0) > 0:
+            return geometry
+    return None
+
+
 def marker_record(
     part: Any,
     grid_origin: Sequence[float],
@@ -155,9 +171,18 @@ def marker_record(
     area = float(part.cad.get("area_m2") or 0.0)
     tolerance = max(1e-12, 0.01 * float(np.min(spacing)))
     nonzero_dimensions = int(np.count_nonzero(dimensions > tolerance))
+    topology_geometry = _topology_geometry(part.cad.get("topology_counts"))
     if volume > 0:
         geometry = "solid"
-    elif area > 0 or nonzero_dimensions >= 2:
+    elif area > 0:
+        geometry = "surface"
+    elif topology_geometry is not None:
+        geometry = topology_geometry
+    elif triangles is not None and np.asarray(triangles).size > 0:
+        geometry = "surface"
+    elif vertices is not None and len(vertices) == 2 and nonzero_dimensions > 0:
+        geometry = "line"
+    elif nonzero_dimensions >= 2:
         geometry = "surface"
     elif nonzero_dimensions == 1:
         geometry = "line"

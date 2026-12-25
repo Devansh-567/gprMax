@@ -632,6 +632,52 @@ def test_cad_edge_marker_preserves_endpoints_length_and_axis():
     assert record["length_m"] == pytest.approx(1e-3)
 
 
+@pytest.mark.parametrize(
+    ("end", "expected_length"),
+    [
+        ((3e-3, 4e-3, 0.0), 5e-3),
+        ((3e-3, 4e-3, 12e-3), 13e-3),
+    ],
+)
+def test_oblique_cad_edge_marker_preserves_endpoints_length_and_direction(end, expected_length):
+    part = SimpleNamespace(
+        name="gprmax_source_feed",
+        uid=8,
+        cad={
+            "bbox_xyzxyz": (0.0, 0.0, 0.0, *end),
+            "vol_m3": 0.0,
+            "area_m2": 0.0,
+            "topology_counts": {
+                "solids": 0,
+                "shells": 0,
+                "faces": 0,
+                "edges": 1,
+                "vertices": 2,
+            },
+        },
+        step_entity_id=120,
+        name_source="GEOMETRIC_SET",
+        name_confidence="exact",
+    )
+    vertices = np.array(((0.0, 0.0, 0.0), end))
+    record = marker_record(
+        part,
+        grid_origin=(0, 0, 0),
+        spacing=(1e-4, 1e-4, 1e-4),
+        vertices=vertices,
+        triangles=np.empty((0, 3), dtype=np.int32),
+    )
+
+    assert record is not None
+    assert record["kind"] == "source"
+    assert record["geometry"] == "line"
+    assert record["axis"] is None
+    np.testing.assert_allclose(record["direction"], np.asarray(end) / expected_length)
+    np.testing.assert_allclose(record["cad_endpoints_m"], ((0, 0, 0), end))
+    np.testing.assert_allclose(record["local_endpoints_m"], ((0, 0, 0), end))
+    assert record["length_m"] == pytest.approx(expected_length)
+
+
 def test_cli_prepare_refuses_to_overwrite_without_flag(tmp_path, monkeypatch, capsys):
     mock_part = SimpleNamespace(
         name="part1",

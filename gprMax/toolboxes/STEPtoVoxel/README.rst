@@ -279,10 +279,11 @@ material by the converter.
 A planar, zero-thickness face is recommended for a wave/coaxial port because
 it records the aperture bounds, centre and normal axis. A CAD point is ideal
 for a point source or receiver when the exporter preserves datum geometry.
-An axis-aligned CAD edge is especially useful for a one-cell electric source:
-``markers.json`` records both endpoints, its midpoint, length and ``x``, ``y``
-or ``z`` axis. The line direction sign is still arbitrary, so source polarity
-must be chosen in the model.
+A straight CAD edge is especially useful for a one-cell electric source:
+``markers.json`` records both endpoints, its midpoint, length and direction.
+Axis-aligned edges also report ``x``, ``y`` or ``z`` in ``axis``; oblique
+edges leave it as ``null``. The line direction sign is still arbitrary, so
+source polarity must be chosen in the model.
 Many exporters discard isolated points and sketch lines; in that case use a
 small sphere or box whose centroid marks the position. The marker solid is
 excluded from voxelisation by its name.
